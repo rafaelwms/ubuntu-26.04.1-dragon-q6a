@@ -30,11 +30,17 @@ echo "deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://package
 	> /etc/apt/sources.list.d/mozilla.list
 
 # Garante que o repo da Mozilla sempre ganha do pacote de transição da
-# Ubuntu (que também se chama "firefox").
+# Ubuntu (que também se chama "firefox"). O pin 1000 sozinho não basta: o
+# unattended-upgrade trocou o .deb nativo pelo pacote de transição (epoch 1:),
+# que puxa o snapd. O pin -1 bloqueia o firefox do archive Ubuntu de vez.
 cat > /etc/apt/preferences.d/mozilla <<'EOF'
 Package: *
 Pin: origin packages.mozilla.org
 Pin-Priority: 1000
+
+Package: firefox*
+Pin: release o=Ubuntu*
+Pin-Priority: -1
 EOF
 
 apt-get update

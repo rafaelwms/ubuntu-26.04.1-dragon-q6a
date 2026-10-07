@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Instala no rootfs (output/rootfs):
-#   - kernel mainline 6.18 (Armbian, current-qcs6490) já baixado em artifacts/
+#   - kernel mainline 7.x (Armbian, edge-qcs6490; ou current via KERNEL_BRANCH) já baixado em artifacts/
 #   - linux-firmware completo do Ubuntu (pro hardware todo, incluindo ADSP/CDSP da Q6A --
 #     NÃO usamos o firmware vendor extraído em artifacts/firmware-qcs6490-dragon-q6a, que tem
 #     ABI incompatível com o driver de áudio mainline; ver docs/pesquisa.md §4.3)
@@ -15,7 +15,8 @@ set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ROOTFS="$PROJECT_DIR/output/rootfs"
-KERNEL_DEBS="$PROJECT_DIR/artifacts/kernel-current-qcs6490"
+KERNEL_BRANCH="${KERNEL_BRANCH:-edge}"
+KERNEL_DEBS="$PROJECT_DIR/artifacts/kernel-${KERNEL_BRANCH}-qcs6490"
 SCRIPTS_LIB="$PROJECT_DIR/scripts/lib"
 UCM_VER="1.2.16.1-radxa-1"
 UCM_URL="https://github.com/radxa-pkg/alsa-ucm-conf/releases/download/${UCM_VER}/alsa-ucm-conf_${UCM_VER}_all.deb"

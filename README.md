@@ -16,7 +16,7 @@ Sibling project of [kali-radxa-dragon-q6a](https://github.com/rafaelwms/kali-rad
 
 | | Server | Desktop |
 |---|---|---|
-| Base | Ubuntu 26.04.1 LTS arm64, kernel 6.18.2 (mainline, via Armbian) | Same base + `ubuntu-desktop-minimal` (GNOME, no office suite/games) |
+| Base | Ubuntu 26.04.1 LTS arm64, kernel 7.2.9 (mainline, via Armbian `edge`; 6.18.2 available with `KERNEL_BRANCH=current`) | Same base + `ubuntu-desktop-minimal` (GNOME, no office suite/games) |
 | HDMI | ✅ hardware-accelerated (Adreno GPU) | ✅ same |
 | Wi-Fi + Bluetooth | ✅ onboard, native driver | ✅ same |
 | Audio | ✅ works (headphone + HDMI) | ✅ same (needed an extra fix, see below) |
@@ -29,6 +29,14 @@ Sibling project of [kali-radxa-dragon-q6a](https://github.com/rafaelwms/kali-rad
 Root partition grows automatically to fill the whole disk on first boot. Each device gets its own unique `machine-id`, generated on first boot.
 
 ![Desktop image, GNOME, on real Dragon Q6A hardware](docs/images/desktop.png)
+
+![Clean GNOME desktop on the Dragon Q6A](docs/images/desktop-clean.webp)
+
+![GNOME Settings > About: Radxa Dragon Q6A, 4x Cortex-A78 + 4x Cortex-A55, kernel 7.2.9](docs/images/settings-about.webp)
+
+![System Details: Adreno FD643 graphics, Wayland, GNOME 50, Linux 7.2.9-edge-qcs6490](docs/images/system-details.webp)
+
+> Cosmetic note: the GNOME *Resources* app shows only "Cortex-A55" for the CPU, `N/D` for most GPU fields and has no NPU page. That comes from how the app (and upstream Linux) expose Qualcomm hardware, not from the image. GNOME Settings > About reports the CPU and GPU correctly.
 
 ### NPU (AI acceleration)
 
@@ -77,7 +85,7 @@ The stock Radxa OS image for this board has two known problems: **HDMI stops wor
 - **Audio root-caused for real, not guessed.** Live inspection of the working Kali install found a broken symlink in `alsa-ucm-conf` pointing at a directory that doesn't exist in the stock package version — confirmed against two upstream Armbian fixes for this exact board. A Radxa backport of `alsa-ucm-conf` plus the correct UCM activation sequence (`alsaucm ... set _verb HiFi set _enadev Headphones`) got real, audible sound working on the Server image.
 - **Wrong assumption caught and corrected mid-project.** Wi-Fi was initially assumed to need an external USB dongle (missing device-tree node for the PCIe path). Testing without one showed it worked anyway — the onboard module uses the same AIC8800-family chip over an internal USB path, confirmed by matching the exact device-tree node. No dongle needed after all.
 - **`apt upgrade` resilience validated on real hardware** — the exact problem that motivated this whole project, tested directly: full package upgrade, reboot, HDMI and everything else still working. (A harmless cosmetic side effect — a duplicate boot-menu entry from systemd's own `kernel-install` — was root-caused and fixed with a small self-healing service.)
-- **A newer kernel was tested and rejected, on purpose.** When the Desktop image's SoundWire/audio bug turned up, we first built and tested kernel 7.2.3 to see if it fixed it. It didn't (a different bug appeared instead), and it broke HDMI outright on this board — a regression the Radxa team itself has confirmed and advises against. We reverted rather than ship a worse trade-off.
+- **Newer kernel: rejected first, adopted later.** Kernel 7.2.3 broke HDMI on this board (a regression the Radxa team confirmed), so v1.2.x stayed on 6.18.2. Kernel 7.2.9 plus the DisplayPort/DPU patches Armbian carries for the QCS6490 fixed it; v1.3.0 ships 7.2.9, confirmed on hardware (HDMI, Wi-Fi, Bluetooth, audio, NPU, `apt upgrade`, native NVMe boot).
 - **Desktop audio: root cause found for real, fixed.** What looked like an unfixable upstream kernel race turned out to be simpler: on the Desktop image, the SoundWire controller, the LPASS codec-macro clocks, and the WCD938x codec driver never get autoloaded at boot, so the ALSA card never registers (confirmed live: manually `modprobe`-ing them in the right order made the card appear immediately, no kernel patch needed). Fixed by explicitly loading those modules via `systemd-modules-load.service` (see [scripts/07d-fix-desktop-audio-soundwire.sh](scripts/07d-fix-desktop-audio-soundwire.sh)) — confirmed working on real hardware, both headphone and HDMI output, after a clean reboot. Details in [docs/pesquisa.md, section 6.1](docs/pesquisa.md).
 - **A quieter bug found by accident:** every device flashed from the same image was getting the *exact same* `machine-id` (baked in by `systemd` during the build's `apt install`, never reset) — fixed by clearing it as the last build step, so each device generates its own on first boot.
 
@@ -110,7 +118,7 @@ docs/pesquisa.md     the full technical research log (Portuguese)
 
 | | Server | Desktop |
 |---|---|---|
-| Base | Ubuntu 26.04.1 LTS arm64, kernel 6.18.2 (mainline, via Armbian) | Mesma base + `ubuntu-desktop-minimal` (GNOME, sem suíte de escritório/jogos) |
+| Base | Ubuntu 26.04.1 LTS arm64, kernel 7.2.9 (mainline, via Armbian `edge`; 6.18.2 available with `KERNEL_BRANCH=current`) | Mesma base + `ubuntu-desktop-minimal` (GNOME, sem suíte de escritório/jogos) |
 | HDMI | ✅ com aceleração de GPU (Adreno) | ✅ igual |
 | Wi-Fi + Bluetooth | ✅ onboard, driver nativo | ✅ igual |
 | Áudio | ✅ funciona (fone + HDMI) | ✅ igual (precisou de um fix extra, ver abaixo) |
@@ -123,6 +131,14 @@ docs/pesquisa.md     the full technical research log (Portuguese)
 A partição raiz cresce sozinha pra ocupar o disco todo no primeiro boot. Cada aparelho gera seu próprio `machine-id` único no primeiro boot.
 
 ![Imagem Desktop, GNOME, rodando no hardware real da Dragon Q6A](docs/images/desktop.png)
+
+![Desktop GNOME limpo na Dragon Q6A](docs/images/desktop-clean.webp)
+
+![Configurações do GNOME > Sobre: Radxa Dragon Q6A, 4x Cortex-A78 + 4x Cortex-A55, kernel 7.2.9](docs/images/settings-about.webp)
+
+![Detalhes do sistema: gráficos Adreno FD643, Wayland, GNOME 50, Linux 7.2.9-edge-qcs6490](docs/images/system-details.webp)
+
+> Nota estética: o app *Recursos* do GNOME mostra só "Cortex-A55" na CPU, `N/D` na maior parte da GPU e não tem página de NPU. Isso vem de como o app (e o Linux upstream) expõem o hardware Qualcomm, não da imagem. Em Configurações > Sobre, CPU e GPU aparecem corretas.
 
 ### NPU (aceleração de IA)
 
@@ -171,7 +187,7 @@ A imagem stock da Radxa OS pra essa placa tem dois problemas conhecidos: **o HDM
 - **Áudio com causa raiz confirmada de verdade, não só suposição.** Inspecionar ao vivo a instalação Kali funcionando achou um symlink quebrado no `alsa-ucm-conf`, apontando pra um diretório que não existe na versão stock do pacote — confirmado contra dois fixes do Armbian pra essa placa exata. Um backport da Radxa do `alsa-ucm-conf`, mais a sequência certa de ativação do UCM (`alsaucm ... set _verb HiFi set _enadev Headphones`), fez o som sair de verdade, audível, no Server.
 - **Suposição errada, pega e corrigida no meio do projeto.** Achávamos que o Wi-Fi precisava de um dongle USB externo (faltava o nó de device-tree do caminho PCIe). Testando sem dongle nenhum, funcionou do mesmo jeito — o módulo onboard usa o mesmo chip da família AIC8800, só que por um caminho USB interno, confirmado batendo o nó exato do device-tree. No fim, dongle nenhum era necessário.
 - **Resiliência do `apt upgrade` validada no hardware real** — exatamente o problema que motivou o projeto inteiro, testado direto: upgrade completo de pacotes, reinício, HDMI e tudo mais continuando normal. (Um efeito colateral cosmético e inofensivo — uma entrada duplicada no menu de boot, criada pelo próprio `kernel-install` do systemd — teve a causa raiz encontrada e corrigida com um pequeno serviço que se autocorrige.)
-- **Um kernel mais novo foi testado e rejeitado, de propósito.** Quando o bug de áudio (SoundWire) do Desktop apareceu, primeiro construímos e testamos o kernel 7.2.3 pra ver se resolvia. Não resolveu (apareceu um bug diferente no lugar), e ainda quebrou o HDMI de vez nessa placa — uma regressão que a própria equipe da Radxa já confirma e recomenda evitar. Revertemos em vez de entregar uma troca pior.
+- **Kernel novo: rejeitado primeiro, adotado depois.** O kernel 7.2.3 quebrava o HDMI nessa placa (regressão confirmada pela Radxa), então a v1.2.x ficou no 6.18.2. O kernel 7.2.9 mais os patches de DisplayPort/DPU que o Armbian mantém pro QCS6490 resolveram; a v1.3.0 entrega o 7.2.9, confirmado no hardware (HDMI, Wi-Fi, Bluetooth, áudio, NPU, `apt upgrade`, boot NVMe nativo).
 - **Áudio do Desktop: causa raiz encontrada de verdade, corrigida.** O que parecia ser uma corrida (race condition) irrecuperável do kernel mainline era, na real, mais simples: na imagem Desktop, o controlador SoundWire, os clocks das "macros" de codec do LPASS e o driver do codec WCD938x nunca são carregados sozinhos no boot, então o card ALSA nunca termina de se registrar (confirmado ao vivo: dar `modprobe` manual neles na ordem certa fez o card aparecer na hora, sem precisar de nenhum patch de kernel). Corrigido carregando esses módulos explicitamente via `systemd-modules-load.service` (ver [scripts/07d-fix-desktop-audio-soundwire.sh](scripts/07d-fix-desktop-audio-soundwire.sh)) — confirmado funcionando no hardware real, fone e HDMI, depois de um reboot limpo. Detalhes em [docs/pesquisa.md, seção 6.1](docs/pesquisa.md).
 - **Um bug mais discreto, achado por acaso:** todo aparelho gravado com a mesma imagem estava saindo com o **mesmo `machine-id`** (gerado pelo `systemd` durante o `apt install` do build, nunca zerado depois) — corrigido zerando ele como último passo do build, cada aparelho gera o seu no primeiro boot.
 

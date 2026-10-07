@@ -9,7 +9,8 @@ set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ROOTFS="$PROJECT_DIR/output/rootfs"
-KERNEL_DEBS="$PROJECT_DIR/artifacts/kernel-current-qcs6490"
+KERNEL_BRANCH="${KERNEL_BRANCH:-edge}"
+KERNEL_DEBS="$PROJECT_DIR/artifacts/kernel-${KERNEL_BRANCH}-qcs6490"
 SCRIPTS_LIB="$PROJECT_DIR/scripts/lib"
 CACHE="$PROJECT_DIR/artifacts/aic8800-dkms"
 

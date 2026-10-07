@@ -28,7 +28,7 @@ cp -a "$SRC_DIR"/*.ko "$DEST_DIR"/
 apt-get purge -y \
 	aic8800-usb-dkms \
 	build-essential dkms bison flex libssl-dev libelf-dev dwarves \
-	linux-headers-current-qcs6490 \
+	'linux-headers-*-qcs6490' \
 	gcc-15 gcc-15-aarch64-linux-gnu g++-15 g++-15-aarch64-linux-gnu \
 	gcc gcc-aarch64-linux-gnu g++ g++-aarch64-linux-gnu \
 	cpp cpp-15 cpp-15-aarch64-linux-gnu cpp-aarch64-linux-gnu \

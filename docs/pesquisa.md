@@ -542,6 +542,28 @@ other::---
 ```
 A linha `user:rafaelwms:rw-` é a ACL dinâmica — sessão ativa, sem estar no grupo. Vira release **v1.2.1**.
 
+## 11. Kernel 7.2.9 (Armbian `edge`): HDMI volta a funcionar — v1.3.0
+
+Os §4.11 e §6.1-bis documentam que o 7.0 e o 7.2.3 quebravam o HDMI nessa placa. Reteste com o **7.2.9** (Armbian `edge`, tag `v7.2.9`, mais os patches de DisplayPort/DPU que o Armbian mantém pro QCS6490): **o HDMI funciona**. O patch Armbian 0010 já está presente no 7.2.9 e é descartado no build (`KERNEL_DROP_PATCHES` em `scripts/00-build-kernel.sh`).
+
+Bug de build corrigido junto: o purge de `linux-headers` na limpeza usava uma lista com dois nomes; o apt abortava o purge inteiro e o aic8800 sumia do `modules.dep`. Agora usa o glob `'linux-headers-*-qcs6490'`.
+
+**Confirmado em hardware (Desktop, 7.2.9-edge-qcs6490):** HDMI, Wi-Fi, Bluetooth, áudio (fone + HDMI), NPU (`/dev/fastrpc-adsp` e `-cdsp`, adsp/cdsp `running`), `apt update && apt upgrade -y` sem quebra, boot pelo slot NVMe nativo (PCIe Gen3 x2), cedilha via `~/.XCompose`.
+
+**Observações (não bloqueiam):**
+- dmesg: erros do DSP em `DISPLAY_PORT_RX_0` (`-22`) e `din/dout-ports mismatch` do SoundWire; não afetam o áudio testado.
+- `systemd-modules-load.service` falhou uma vez no boot; ao rodar de novo, carregou sem erro. Causa não identificada.
+- Fone: uma vez, só o canal direito tocou. `Headphone Jack` estava `off` e `MBHC Switch` também; após reconectar o plug o jack foi detectado (`on`) e os dois canais voltaram. Nada foi alterado no mixer. Não reproduzido ainda; causa raiz não confirmada.
+- Imagem Server: gravada num SSD SATA em case USB e testada em hardware pelo dono, com sucesso.
+
+- Server testado em hardware (boot de SATA em case USB; Wi-Fi, Bluetooth, NPU, `apt upgrade` + reboot, `systemctl --failed` vazio). Banner `trace_printk() ... DEBUG kernel` no dmesg vem do carregamento do aic8800; só mensagem.
+- Impressão do dono: o 7.2.9 parece mais estável e rápido que o 6.18.2.
+- "Atualizador de programas" (GUI) em loop oferecendo a mesma atualização, já conhecido na versão anterior. Na máquina de teste, o `apt-get upgrade` quer *reverter* o `firefox` do pacote de transição Ubuntu (`1:1snap1-0ubuntu8`, que usa snap) para o `.deb` nativo do repo da Mozilla (pin 1000, versão 157.x sem epoch), o que provavelmente alimenta o loop. Origem ainda não confirmada.
+
+- App *Recursos* (GNOME): mostra "Cortex-A55" (lê só o cpu0; o QCS6490 é 4x A55 + 4x A78), GPU quase toda `N/D` (Adreno é dispositivo de plataforma, sem PCI; há `devfreq` em `3d00000.gpu` que o app não lê) e não tem NPU (a Hexagon usa FastRPC, sem `/dev/accel`). Configurações > Sobre mostra "Cortex-A78 x 4 Cortex-A55 x 4" e "FD643" corretamente. Cosmético; opção futura: comando `q6a-info`.
+
+**Decisão:** 7.2.9 como kernel padrão; 6.18.2 continua disponível com `KERNEL_BRANCH=current scripts/build.sh`.
+
 ## Fontes consultadas
 
 - [docs.radxa.com/en/dragon/q6a](https://docs.radxa.com/en/dragon/q6a) — specs, getting started, instalação em NVMe, FAQ
